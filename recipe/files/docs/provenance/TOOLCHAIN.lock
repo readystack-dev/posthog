@@ -14,15 +14,25 @@
       "min_version": "10.42-4ubuntu2.2",
       "package": "libpcre2-8-0",
       "reason": "CVE-2026-86145, CVE-2026-89156, CVE-2026-89157, CVE-2026-89158, CVE-2026-89160, CVE-2026-89161, CVE-2026-103111 (medium): libpcre2-8-0 10.42-4ubuntu2.1 (r3's SBOM) -> 10.42-4ubuntu2.2; the dist-upgrade takes it with apt, the floor the fleet's other Ubuntu kits carry (strategies/kubeapiserver.json apt_refresh). Mirrored in product-kits/posthog/build/ (hand kits do not read apt_refresh): Dockerfile.vendor's runtime stage fails unless its dist-upgrade installed it, and the offline Dockerfiles fail unless the reassembled system has it."
+    },
+    {
+      "min_version": "2.6.1-2ubuntu0.7",
+      "package": "libexpat1",
+      "reason": "UBUNTU-CVE-2026-113351: libexpat1 2.6.1-2ubuntu0.6 -> 2.6.1-2ubuntu0.7; chain 1029's image was built before the fix, so its kit re-vendors"
+    },
+    {
+      "min_version": "1.20.1-6ubuntu2.12",
+      "package": "libgssapi-krb5-2",
+      "reason": "UBUNTU-CVE-2026-112314: libgssapi-krb5-2 1.20.1-6ubuntu2.10 -> 1.20.1-6ubuntu2.12; chain 1029's image was built before the fix, so its kit re-vendors"
     }
   ],
   "build_method": "source-rebuild-python",
-  "chain_id": 967,
+  "chain_id": 1309,
   "dep_bumps": [],
   "expected_residuals": [],
   "images": [
     {
-      "digest": "sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852",
+      "digest": "sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
       "ref": "ubuntu:24.04",
       "role": "base"
     }
@@ -64,7 +74,21 @@
     "ee_strip": [
       "ee"
     ],
+    "node_dist": {
+      "sha256": "061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2",
+      "version": "24.22.3"
+    },
     "python_runtime": {
+      "patches": [
+        {
+          "commit": "7d9da9208fc3dc126bebca6844dfe312afc43c34",
+          "name": "cpython-3.14.10-7d9da92-fips-hashlib.diff",
+          "python_version": "3.14.10",
+          "sha256": "125404bb224770a1f9120b88075b252b0536e9bc348c89a3e7fb9dd19868ed7d",
+          "url": "https://github.com/python/cpython/commit/7d9da9208fc3dc126bebca6844dfe312afc43c34.diff",
+          "why": "CVE-2026-119170 is a hashlib FIPS-property regression in CPython 3.14.10 only; python.org has released no 3.14.11, so the fix is taken as upstream's own commit 7d9da92 from the 3.14 branch (gh-160923 / PR #160984, 2026-11-06), applied unmodified before configure. Owner policy 2026-11-17: apply upstream's exact fix commit ourselves rather than wait, and never hand-write a fix. The sha256 is of the commit's .diff as GitHub serves it (read 2026-11-17 for homeassistant; downloaded again and re-hashed 2026-11-23)."
+        }
+      ],
       "provider": "ubuntu-source",
       "sha256": "de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032",
       "version": "3.14.10"
@@ -72,9 +96,9 @@
     "python_version": "3.14",
     "ref": "b904ac8008e531c8aaeaf58e523cf97cff9fba41",
     "repo": "https://github.com/PostHog/posthog",
-    "source_date_epoch": 1794384272,
+    "source_date_epoch": 1794484102,
     "source_date_epoch_basis": "release-cut",
-    "source_date_epoch_provenance": "the time release master-20261022-b904ac8-CE-ubuntu24.04-r5 was cut (2026-11-11T08:04:32Z), by scripts/rerelease-agenda.py: ReadyStack dates an image by when its release was packaged (owner 2026-11-10), recorded here once and used by every rebuild of the release; it builds upstream commit b904ac8008e5, dated 2026-10-22T00:52:01Z (source.commit_epoch)."
+    "source_date_epoch_provenance": "the time release master-20261022-b904ac8-CE-ubuntu24.04-r6 was cut (2026-11-12T11:48:22Z), by scripts/retarget.py --rev-bump: ReadyStack dates an image by when its release was packaged (owner 2026-11-10), recorded here once and used by every rebuild of the release; it builds upstream commit b904ac8008e5, dated 2026-10-22T00:52:01Z (source.commit_epoch)."
   },
   "version": "master-20261022-b904ac8"
 }

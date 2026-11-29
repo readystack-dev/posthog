@@ -23,12 +23,12 @@ ARG PH_EXCLUDE_NEWER=2026-10-22T00:52:01Z
 # 2026-10-31T09:52Z, GHSA-3jp2-3mrg-2vxc, r3's daily scan 2026-11-07). Space-separated
 # PACKAGE=DATE, uv's --exclude-newer-package; release/cve_floor.py writes an entry with each PyPI floor that needs one.
 # Quoted: an ARG line takes several name=value pairs, so unquoted only the first entry would be this ARG's value.
-ARG PH_EXCLUDE_NEWER_PACKAGES="brotli=2026-10-23T00:00:00Z pypdf=2026-10-29T00:00:00Z pyasn1=2026-10-28T00:00:00Z oauthlib=2026-11-01T00:00:00Z"
-ARG NODE_VERSION=24.22.1
-ARG NODE_SHA256=eb6728e77c576a35162c122c45ccadf224d89ff00abc8dae46cc2897c6002d7c
+ARG PH_EXCLUDE_NEWER_PACKAGES="brotli=2026-10-23T00:00:00Z pypdf=2026-10-29T00:00:00Z pyasn1=2026-10-28T00:00:00Z oauthlib=2026-11-01T00:00:00Z soupsieve=2026-11-21T00:00:00Z dnspython=2026-11-04T00:00:00Z"
+ARG NODE_VERSION=24.22.3
+ARG NODE_SHA256=061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2
 
 # ---- source: the pinned commit, ee/ removed BEFORE anything reads the tree, the CE package added ----
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS src
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS src
 ARG PH_COMMIT
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates python3 && rm -rf /var/lib/apt/lists/*
 RUN git init -q /src && cd /src && git remote add origin https://github.com/PostHog/posthog.git \
@@ -39,7 +39,7 @@ COPY ce-compat-patch.sh /tmp/ce-compat-patch.sh
 RUN cd /src && CE_ROOT=/src bash /tmp/ce-compat-patch.sh
 
 # ---- node toolchain (nodejs.org's release, sha256-checked) on the runtime's Ubuntu ----
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS node-dist
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS node-dist
 ARG NODE_VERSION
 ARG NODE_SHA256
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils && rm -rf /var/lib/apt/lists/* \
@@ -83,7 +83,7 @@ RUN floor() { e=$(mktemp); cur=$(go list -mod=mod -m -f '{{.Version}}' "$1" 2>"$
       go build -buildvcs=false -trimpath -ldflags "-s -w" -o "/out/udf/${u}_x86_64" "./cmd/$u"; done && ls -la /out/udf
 
 # ---- frontend: static assets ----
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS frontend
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS frontend
 SHELL ["/bin/bash", "-e", "-o", "pipefail", "-c"]
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 build-essential && rm -rf /var/lib/apt/lists/*
 COPY --from=node-dist /opt/node /opt/node
@@ -97,7 +97,7 @@ RUN NODE_OPTIONS="--max-old-space-size=12288" bin/turbo --filter=@posthog/fronte
  && du -sh frontend/dist
 
 # ---- node ingestion server + the plugin transpiler Django calls ----
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS nodejs
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS nodejs
 SHELL ["/bin/bash", "-e", "-o", "pipefail", "-c"]
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 build-essential pkg-config \
       libssl-dev zlib1g-dev libsasl2-dev libzstd-dev cmake libclang-dev protobuf-compiler && rm -rf /var/lib/apt/lists/*
@@ -179,6 +179,10 @@ ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 # `go list -m ... 2>/dev/null || true` read "missing go.sum entry" (left by the first floor that raised x/net)
 # as "not a dependency" and silently skipped every later floor: chain 741 shipped go-jose v4.1.5 to the verdict
 # with `floor go-jose v4.1.6` in this file. held() re-checks every floor after `go mod tidy`.
+# OpenTelemetry Go moves as one release (v1.47.0, 2026-10-02): otel, otel/sdk, otel/trace (GO-2026-6975,
+# GHSA-q7gw-24fr-5p69), the log API and SDK, stable from v1.47.0 (otel/sdk/log v0.22.0: GHSA-q7gw-24fr-5p69), and
+# the log exporters built against them (v0.23.0); go-chi/chi v5.4.0 (GHSA-j6qf-3m9c-vwj3) is what caddy v2.11.9
+# requires. caddy/v2 stays v2.11.7 (checked below).
 RUN floor() { e=$(mktemp); cur=$(go list -mod=mod -m -f '{{.Version}}' "$1" 2>"$e") || \
         { grep -q 'not a known dependency' "$e" && return 0; cat "$e" >&2; return 1; }; [ -n "$cur" ] || return 0; \
       [ "$(printf '%s\n%s\n' "$cur" "$2" | sort -V | tail -1)" = "$cur" ] || go mod edit -require="$1@$2"; } && \
@@ -189,28 +193,39 @@ RUN floor() { e=$(mktemp); cur=$(go list -mod=mod -m -f '{{.Version}}' "$1" 2>"$
     go mod init readystack/posthog-caddy && go get github.com/caddyserver/caddy/v2@v2.11.7 && \
     floor google.golang.org/grpc v1.83.2 && floor golang.org/x/crypto v0.57.0 && floor golang.org/x/net v0.62.0 && \
     floor golang.org/x/sys v0.48.0 && floor golang.org/x/text v0.42.0 && floor github.com/go-jose/go-jose/v4 v4.1.6 && \
-    floor github.com/klauspost/compress v1.20.2 && go mod tidy && \
+    floor github.com/klauspost/compress v1.20.2 && \
+    floor go.opentelemetry.io/otel v1.47.0 && floor go.opentelemetry.io/otel/sdk v1.47.0 && floor go.opentelemetry.io/otel/trace v1.47.0 && \
+    floor go.opentelemetry.io/otel/sdk/log v1.47.0 && floor go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.23.0 && \
+    floor go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.23.0 && floor go.opentelemetry.io/otel/exporters/stdout/stdoutlog v0.23.0 && \
+    floor github.com/go-chi/chi/v5 v5.4.0 && go mod tidy && \
     held google.golang.org/grpc v1.83.2 && held golang.org/x/crypto v0.57.0 && held golang.org/x/net v0.62.0 && held golang.org/x/sys v0.48.0 && held golang.org/x/text v0.42.0 && held github.com/go-jose/go-jose/v4 v4.1.6 && \
-    held github.com/klauspost/compress v1.20.2 \
+    held github.com/klauspost/compress v1.20.2 && \
+    held go.opentelemetry.io/otel v1.47.0 && held go.opentelemetry.io/otel/sdk v1.47.0 && held go.opentelemetry.io/otel/trace v1.47.0 && \
+    held go.opentelemetry.io/otel/sdk/log v1.47.0 && held go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.23.0 && \
+    held go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.23.0 && held go.opentelemetry.io/otel/exporters/stdout/stdoutlog v0.23.0 && \
+    held github.com/go-chi/chi/v5 v5.4.0 \
  && v=$(go list -m -f '{{.Version}}' github.com/caddyserver/caddy/v2) && [ "$v" = v2.11.7 ] \
  && go build -trimpath -ldflags "-s -w" -o /out/caddy . && /out/caddy version
 
 # ---- CPython 3.14.10 compiled from python.org's source against Ubuntu 24.04's own libraries ----
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS cpython-src
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS cpython-src
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* && \
     mkdir -p /vendored-python && curl -fsSL --retry 3 -o /vendored-python/Python-3.14.10.tar.xz https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tar.xz && \
-    echo "de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032  /vendored-python/Python-3.14.10.tar.xz" | sha256sum -c -
+    echo "de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032  /vendored-python/Python-3.14.10.tar.xz" | sha256sum -c - && \
+    curl -fsSL --retry 3 -o /vendored-python/cpython-3.14.10-7d9da92-fips-hashlib.diff https://github.com/python/cpython/commit/7d9da9208fc3dc126bebca6844dfe312afc43c34.diff && \
+    echo "125404bb224770a1f9120b88075b252b0536e9bc348c89a3e7fb9dd19868ed7d  /vendored-python/cpython-3.14.10-7d9da92-fips-hashlib.diff" | sha256sum -c -
 # a FRESH pinned base, nothing installed first: the closure is then complete for the equally fresh offline stage
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS cpython-debs
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS cpython-debs
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get -y --download-only --no-install-recommends install \
       build-essential pkg-config xz-utils libssl-dev zlib1g-dev libbz2-dev libsqlite3-dev libffi-dev liblzma-dev libzstd-dev uuid-dev libexpat1-dev libncurses-dev libreadline-dev && \
     mkdir -p /debs && cp /var/cache/apt/archives/*.deb /debs/ && echo "vendored $(ls -1 /debs/*.deb | wc -l) CPython build debs"
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS cpython
-ARG SOURCE_DATE_EPOCH=1794384272
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS cpython
+ARG SOURCE_DATE_EPOCH=1794484102
 ENV SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}
 COPY --from=cpython-debs /debs /tmp/cpython-debs
 COPY --from=cpython-src /vendored-python/Python-3.14.10.tar.xz /tmp/Python-3.14.10.tar.xz
+COPY --from=cpython-src /vendored-python/cpython-3.14.10-7d9da92-fips-hashlib.diff /tmp/cpython-3.14.10-7d9da92-fips-hashlib.diff
 RUN set --; for f in /tmp/cpython-debs/*.deb; do [ -e "$f" ] && set -- "$@" "$f"; done; \
     for pass in 1 2 3 4 5; do [ $# -eq 0 ] || dpkg -i --skip-same-version "$@" >/dev/null 2>&1 && break; done; \
     dpkg --configure -a && bad= && for d in "$@"; do p=$(dpkg-deb -f "$d" Package) v=$(dpkg-deb -f "$d" Version); \
@@ -219,6 +234,8 @@ RUN set --; for f in /tmp/cpython-debs/*.deb; do [ -e "$f" ] && set -- "$@" "$f"
     : "${SOURCE_DATE_EPOCH:?the CPython build needs SOURCE_DATE_EPOCH}" && \
     echo "de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032  /tmp/Python-3.14.10.tar.xz" | sha256sum -c - && \
     mkdir -p /usr/src/python && tar -xJf /tmp/Python-3.14.10.tar.xz -C /usr/src/python --strip-components=1 --no-same-owner && \
+    echo "125404bb224770a1f9120b88075b252b0536e9bc348c89a3e7fb9dd19868ed7d  /tmp/cpython-3.14.10-7d9da92-fips-hashlib.diff" | sha256sum -c - && \
+    patch -p1 --no-backup-if-mismatch -d /usr/src/python -i /tmp/cpython-3.14.10-7d9da92-fips-hashlib.diff && rm -f /tmp/cpython-3.14.10-7d9da92-fips-hashlib.diff && \
     rm -rf /tmp/cpython-debs /tmp/Python-3.14.10.tar.xz && cd /usr/src/python && \
     export DEB_BUILD_MAINT_OPTIONS=optimize=-lto && \
     PYCF="$(dpkg-buildflags --get CFLAGS) $(dpkg-buildflags --get CPPFLAGS)" && PYLD="$(dpkg-buildflags --get LDFLAGS)" && \
@@ -232,7 +249,7 @@ RUN set --; for f in /tmp/cpython-debs/*.deb; do [ -e "$f" ] && set -- "$@" "$f"
     ldd /usr/local/lib/python3.14/lib-dynload/_ssl.cpython-*.so | grep -qE 'libssl.so.3 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/_sqlite3.cpython-*.so | grep -qE 'libsqlite3.so.0 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/pyexpat.cpython-*.so | grep -qE 'libexpat.so.1 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/_ctypes.cpython-*.so | grep -qE 'libffi.so.8 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/_lzma.cpython-*.so | grep -qE 'liblzma.so.5 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/_bz2.cpython-*.so | grep -qE 'libbz2.so.1.0 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/_uuid.cpython-*.so | grep -qE 'libuuid.so.1 => /(usr/)?lib/x86_64-linux-gnu/' && ldd /usr/local/lib/python3.14/lib-dynload/zlib.cpython-*.so | grep -qE 'libz.so.1 => /(usr/)?lib/x86_64-linux-gnu/'
 
 # Every Python stage below starts here: one interpreter for the builders and the runtime, so compiled wheels match.
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS python-base
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS python-base
 ENV LANG=C.UTF-8
 COPY --from=cpython /usr/local/ /usr/local/
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates netbase tzdata \
@@ -351,7 +368,7 @@ COPY --from=caddy /out/caddy /usr/local/bin/caddy
 COPY Caddyfile /code/readystack/Caddyfile
 COPY posthog-ce /usr/local/bin/posthog-ce
 COPY readystack_setup.py empty_mmdb.py /code/readystack/
-ARG SOURCE_DATE_EPOCH=1794384272
+ARG SOURCE_DATE_EPOCH=1794484102
 RUN chmod 0755 /usr/local/bin/posthog-ce \
  && mkdir -p /code/share && python /code/readystack/empty_mmdb.py /code/share/GeoLite2-City.mmdb "$SOURCE_DATE_EPOCH" \
  && SKIP_SERVICE_VERSION_REQUIREMENTS=1 STATIC_COLLECTION=1 DATABASE_URL='postgres:///' REDIS_URL='redis:///' python manage.py collectstatic --noinput -v0 \
