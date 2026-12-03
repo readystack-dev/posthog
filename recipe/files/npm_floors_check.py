@@ -8,7 +8,8 @@ node-forge >=1.4.0; the floor >=1.4.1 replaces that entry.
 
 Every copy the key selects is at or above the lowest version of the value ('^1.14.5', '>=4.0.6 <5', '1.22.0'): a key
 `name` selects every copy, `name@<range>` the copies inside that range ('>=6 <6.28.1', '<0.35.5', '^5'). A key with a
-parent selector (`a>b`) is not checked (npm-floors.json has none).
+parent selector (`a>b`) is not checked here: npm-floors.json's one, `re2>node-gyp: '-'`, removes a dependency, and
+Dockerfile.vendor's deploy step checks that node-gyp (and with it tar) is absent from the deployed tree.
 
 Usage: python3 npm_floors_check.py npm-floors.json <node_modules/.pnpm>   (exit 0: every floor took; 1: a copy below)"""
 import glob

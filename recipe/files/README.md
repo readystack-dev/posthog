@@ -1,6 +1,6 @@
-# Build kit for `readystack/posthog:master-20261022-b904ac8-CE-ubuntu24.04-r6`
+# Build kit for `readystack/posthog:master-20261022-b904ac8-CE-ubuntu24.04-r7`
 
-This archive rebuilds the linux/amd64 image `readystack/posthog:master-20261022-b904ac8-CE-ubuntu24.04-r6` from its own contents, with the network off, and checks the result against the image digest ReadyStack published, `sha256:0a7b2792e92662c3267ec09d77b64f7da494447507f7452ea73cfe251ea72fe8` (also in `TARGET_DIGEST.txt`). It holds everything the build needs, not the image itself.
+This archive rebuilds the linux/amd64 image `readystack/posthog:master-20261022-b904ac8-CE-ubuntu24.04-r7` from its own contents, with the network off, and checks the result against the image digest ReadyStack published, `sha256:2821ffa0c9e5bcf6385defdbe6517c117a6b4e67dbd6276c66cb05d7ee74deb9` (also in `TARGET_DIGEST.txt`). It holds everything the build needs, not the image itself.
 
 Every release of this kit, its recipe and its defect issues are published at https://github.com/readystack-dev/posthog; the product page is https://readystack.dev/products/posthog.
 
@@ -9,8 +9,8 @@ Every release of this kit, its recipe and its defect issues are published at htt
 You need linux/amd64 Docker with `buildx` 0.30 or later, `jq` and `tar` (docs/REBUILD.md lists the rest, if any, and the hardware ReadyStack used).
 
 ```
-tar -xpzf ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r6.tar.gz    # -p keeps each file's mode
-cd master-20261022-b904ac8-CE-ubuntu24.04-r6
+tar -xpzf ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r7.tar.gz    # -p keeps each file's mode
+cd master-20261022-b904ac8-CE-ubuntu24.04-r7
 ./BUILD_OFFLINE.sh            # builds with the network off, from this archive alone
 ./VERIFY_OFFLINE.sh           # compares the rebuilt digest with the published one, then checks the image
 ```
@@ -25,8 +25,8 @@ ReadyStack signs this archive's `rebuild.json` with its release key once the fin
 
 ```
 curl -fsSLo ../cosign.pub https://readystack.dev/keys/cosign.pub
-curl -fsSLo ../ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r6.rebuild.json.sigstore https://readystack.dev/api/kit/posthog/master-20261022-b904ac8-CE-ubuntu24.04-r6/files/ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r6.rebuild.json.sigstore
-python3 docs/rebuild-bundle/rebuild_bundle.py validate . --key ../cosign.pub --signature ../ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r6.rebuild.json.sigstore
+curl -fsSLo ../ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r7.rebuild.json.sigstore https://readystack.dev/api/kit/posthog/master-20261022-b904ac8-CE-ubuntu24.04-r7/files/ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r7.rebuild.json.sigstore
+python3 docs/rebuild-bundle/rebuild_bundle.py validate . --key ../cosign.pub --signature ../ReadyStack-posthog-master-20261022-b904ac8-CE-ubuntu24.04-r7.rebuild.json.sigstore
 ```
 
 `validate` needs Python 3 and cosign. Without building anything it checks the signature over `rebuild.json`, every file's checksum, the tree hash over every file's path, mode and content, each base image layout's digest and the builder archive. `verify`, with the same arguments, also rebuilds with the builder's network egress blocked and exits 0 only when the rebuilt digest is the published one (docs/REBUILD.md).

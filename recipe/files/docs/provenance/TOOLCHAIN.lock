@@ -27,12 +27,12 @@
     }
   ],
   "build_method": "source-rebuild-python",
-  "chain_id": 1309,
+  "chain_id": 1388,
   "dep_bumps": [],
   "expected_residuals": [],
   "images": [
     {
-      "digest": "sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+      "digest": "sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2",
       "ref": "ubuntu:24.04",
       "role": "base"
     }
@@ -75,8 +75,8 @@
       "ee"
     ],
     "node_dist": {
-      "sha256": "061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2",
-      "version": "24.22.3"
+      "sha256": "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a",
+      "version": "24.23.0"
     },
     "python_runtime": {
       "patches": [
@@ -96,9 +96,9 @@
     "python_version": "3.14",
     "ref": "b904ac8008e531c8aaeaf58e523cf97cff9fba41",
     "repo": "https://github.com/PostHog/posthog",
-    "source_date_epoch": 1794484102,
+    "source_date_epoch": 1796194245,
     "source_date_epoch_basis": "release-cut",
-    "source_date_epoch_provenance": "the time release master-20261022-b904ac8-CE-ubuntu24.04-r6 was cut (2026-11-12T11:48:22Z), by scripts/retarget.py --rev-bump: ReadyStack dates an image by when its release was packaged (owner 2026-11-10), recorded here once and used by every rebuild of the release; it builds upstream commit b904ac8008e5, dated 2026-10-22T00:52:01Z (source.commit_epoch)."
+    "source_date_epoch_provenance": "the time release master-20261022-b904ac8-CE-ubuntu24.04-r7 was cut (2026-12-02T06:50:45Z), by scripts/retarget.py --rev-bump: ReadyStack dates an image by when its release was packaged (owner 2026-11-10), recorded here once and used by every rebuild of the release; it builds upstream commit b904ac8008e5, dated 2026-10-22T00:52:01Z (source.commit_epoch)."
   },
   "version": "master-20261022-b904ac8"
 }

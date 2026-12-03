@@ -4,8 +4,8 @@
 # onto the digest-pinned ubuntu:24.04, with CPython 3.14.10 compiled here, offline, from python.org's tarball
 # (sha256 re-checked) and the vendored build debs -- the same command the vendor stage ran.
 # =====================================================================
-FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS cpython
-ARG SOURCE_DATE_EPOCH=1794484102
+FROM ubuntu:24.04@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2 AS cpython
+ARG SOURCE_DATE_EPOCH=1796194245
 ENV SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}
 COPY vendored/posthog-src/python/debs/ /tmp/cpython-debs/
 COPY vendored/posthog-src/python/Python-3.14.10.tar.xz /tmp/Python-3.14.10.tar.xz
@@ -34,8 +34,8 @@ RUN set --; for f in /tmp/cpython-debs/*.deb; do [ -e "$f" ] && set -- "$@" "$f"
 
 # Runtime: ubuntu:24.04 (digest-pinned) + the interpreter compiled above; then the vendored system files (runtime
 # libraries, the posthog user), the Python environment, PostHog's binaries and the app.
-FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
-ARG SOURCE_DATE_EPOCH=1794484102
+FROM ubuntu:24.04@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+ARG SOURCE_DATE_EPOCH=1796194245
 ENV PATH=/python-runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     PYTHONPATH=/python-runtime PYTHONUNBUFFERED=1 PYTHONUTF8=1 LANG=C.UTF-8 NODE_ENV=production
 COPY --from=cpython /usr/local/ /usr/local/
@@ -68,7 +68,7 @@ LABEL com.readystack.license.disclosure="This image includes PostHog (https://gi
 LABEL org.opencontainers.image.title="PostHog"
 LABEL org.opencontainers.image.description="PostHog is open-source product analytics: capture events from your websites and apps, then explore them with trends, funnels, retention, paths, dashboards and SQL, with feature flags and experiments alongside."
 LABEL org.opencontainers.image.source="https://github.com/readystack-dev/posthog"
-LABEL org.opencontainers.image.version="master-20261022-b904ac8-CE-ubuntu24.04-r6"
+LABEL org.opencontainers.image.version="master-20261022-b904ac8-CE-ubuntu24.04-r7"
 LABEL org.opencontainers.image.revision="b904ac8008e531c8aaeaf58e523cf97cff9fba41"
 LABEL readystack.upstream.source="https://github.com/PostHog/posthog"
 LABEL org.opencontainers.image.url="https://readystack.dev/products/posthog"
